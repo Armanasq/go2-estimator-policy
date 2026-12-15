@@ -135,8 +135,48 @@ def offpolicy():
     return T
 
 
+def offpolicy_why():
+    """go2-offpolicy steps 1 and 2. (a) Along-command error per moving command, final checkpoints, CPU harness (step 1 D1).
+    (b) Reward change against the command scale shown to the policy (step 2). Known answers: the D1 group means equal
+    go2-offpolicy's published d1_summary.txt, and the registered step 2 rule gives 5 of 5 off-policy policies."""
+    O = R['offpolicy_why']; D1, S2 = O['d1'], O['step2']
+    grp = lambda p: [k for k in D1 if k.startswith(p)]
+    pub = {'P_': 0.0010, 'F1': -0.0140, 'F2': -0.0147}            # d1_summary.txt, mean e_par over all 10 commands
+    for p, v in pub.items():
+        m = np.mean([np.mean([r['e_par'] for r in D1[k]]) for k in grp(p)])
+        assert abs(m - v) < 5e-5, (p, m, v)
+    hits = 0
+    for k in grp('F'):
+        base = S2[k]['1.0']
+        hits += any(v['D'] > 3 * v['SE'] and (v['e_par_moving'] > base['e_par_moving'] or v['turn_short'] < base['turn_short'])
+                    for s, v in S2[k].items() if float(s) > 1)
+    assert hits == 5, hits                                          # REPORT.md step 2: verdict L, 5 of 5
+    style = {'P_': (INK, 'PPO'), 'F1': (EKF, 'F1'), 'F2': (MOD, 'F2')}
+    fig, ax = plt.subplots(1, 2, figsize=(7.5, 3), gridspec_kw=dict(width_ratios=[1.25, 1]))
+    rows = D1['F2_s0']; mv = [i for i, r in enumerate(rows) if np.hypot(*r['cmd'][:2]) > 0]
+    labels = [f"({r['cmd'][0]:g}, {r['cmd'][1]:g}, {r['cmd'][2]:g})" for r in (rows[i] for i in mv)]
+    for j, (p, (col, lab)) in enumerate(style.items()):
+        for n, k in enumerate(grp(p)):
+            x = np.arange(len(mv)) + (j - 1) * 0.22
+            ax[0].plot(x, [D1[k][i]['e_par'] for i in mv], 'o', color=col, ms=3.5, alpha=0.8, label=lab if n == 0 else None)
+    ax[0].axhline(0, color=GREY, lw=0.8)
+    ax[0].set_xticks(range(len(mv))); ax[0].set_xticklabels(labels, rotation=40, ha='right', fontsize=7)
+    ax[0].set_ylabel('along-command error (m/s)'); ax[0].set_title('(a) final policies, 7 moving commands', fontsize=9)
+    ax[0].set_ylim(-0.05, 0.048); ax[0].legend(frameon=False, fontsize=8, ncol=3, loc='upper center')
+    for p, (col, lab) in style.items():
+        for n, k in enumerate(grp(p)):
+            s = np.array(sorted(map(float, S2[k]))); dv = np.array([S2[k][str(x)]['D'] for x in s])
+            ax[1].plot(s, dv, '-o', color=col, ms=2.5, lw=0.9, alpha=0.85, label=lab if n == 0 else None)
+    ax[1].axhline(0, color=GREY, lw=0.8)
+    ax[1].set_ylim(-0.32, 0.13); ax[1].set_xlim(0.995, 1.105); ax[1].set_xlabel('command scale shown to the policy, s')
+    ax[1].set_ylabel('reward change against s = 1'); ax[1].set_title('(b) reward against the true command', fontsize=9)
+    save(fig, 'offpolicy_why')
+    return dict(step2_L=hits)
+
+
 if __name__ == '__main__':
-    out = dict(step1=step1(), mechanism=mechanism(), settling=settling(), step2=step2(), offpolicy=offpolicy())
+    out = dict(step1=step1(), mechanism=mechanism(), settling=settling(), step2=step2(), offpolicy=offpolicy(),
+               offpolicy_why=offpolicy_why())
     if '--no-trace' not in sys.argv:
         out['trace'] = trace()
     print(json.dumps(out, indent=1, default=float))
