@@ -44,6 +44,13 @@
 <p>The estimator is the quaternion EKF of <a href="https://github.com/Armanasq/go2-nav-sim">go2-nav-sim</a> module 11, run online from module 06's simulated IMU, encoders and foot-force contact detection. The question has two parts. Step 1 asks whether giving the policy EKF velocity instead of truth degrades tracking, and why. Step 2 asks whether training on a model of the EKF's error closes the gap.</p>
 <p>The longer aim is a sim-to-real pipeline in which the policy is trained against the estimator it will actually run with, rather than against an idealised noise level chosen by hand, and in which a cheap error model replaces running the full filter inside the training loop.</p>
 
+<h2>How the policy learns</h2>
+<figure>
+<video controls preload="metadata" style="width:100%" src="media/policy_evolution.mp4"></video>
+<figcaption>Video. Evolution of a locomotion policy during reinforcement learning. Thirteen checkpoints of one PPO training run, evenly spaced in training steps and chosen before any clip was rendered, each replayed for 4 s in MuJoCo from the same settled stand with the same commands (stand, walk at 0.5 m/s, turn at 0.8 rad/s), camera and real-time speed. The overlay gives the training iteration, environment steps, brax's evaluation return and P2 on the 10 standard commands. The panels plot all 31 checkpoints of the run.</figcaption>
+</figure>
+<p>The run uses run C's settings and seed but evaluates and saves every 3.3 M steps instead of every 23 M. Because brax resets the environments per evaluation, the denser schedule also changes training, and this run learned more slowly than C (evaluation return 31.9 against 41.1 at 46 M steps). Its last checkpoint, at 98 M steps, tracks as well as C (P2 0.0113 against 0.0120). The untrained policy holds the joints near their default angles, so the robot stands and ignores the command (P2 0.28), and no checkpoint fell. The change is abrupt: P2 stays at 0.26 to 0.30 for the first 23 M steps, drops to 0.095 by 26 M once the robot walks forward, and reaches about 0.01 after 62 M, when turning and sideways commands are also tracked. The evaluation return dips at 95 M steps (37.2 to 30.0) while P2 hardly moves.</p>
+
 <h2>Setup and notation</h2>
 <h3>The estimator</h3>
 <p>The filter state is \(x = (p, v, R, d_1, \dots, d_4, b_g, b_a)\): position, velocity, orientation, the four foot positions and the gyro and accelerometer biases, 27 error dimensions. The IMU drives the prediction. For each foot \(i\) in contact, the leg's forward kinematics is the measurement, and the stance-foot velocity relation</p>

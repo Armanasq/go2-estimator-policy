@@ -1,0 +1,310 @@
+{
+ "run": "C_dense",
+ "fps": 30,
+ "frames": 1650,
+ "seconds": 55.0,
+ "profile": [
+  [
+   0.5,
+   [
+    0.0,
+    0.0,
+    0.0
+   ]
+  ],
+  [
+   2.5,
+   [
+    0.5,
+    0.0,
+    0.0
+   ]
+  ],
+  [
+   1.0,
+   [
+    0.0,
+    0.0,
+    0.8
+   ]
+  ]
+ ],
+ "shown": [
+  "ckpt_00000000000.npz",
+  "ckpt_00006553600.npz",
+  "ckpt_00016384000.npz",
+  "ckpt_00026214400.npz",
+  "ckpt_00032768000.npz",
+  "ckpt_00039321600.npz",
+  "ckpt_00049152000.npz",
+  "ckpt_00058982400.npz",
+  "ckpt_00065536000.npz",
+  "ckpt_00072089600.npz",
+  "ckpt_00081920000.npz",
+  "ckpt_00091750400.npz",
+  "ckpt_00098304000.npz"
+ ],
+ "checkpoints": [
+  {
+   "ckpt": "ckpt_00000000000.npz",
+   "env_steps": 0,
+   "iteration": 0,
+   "eval_return": 6.600729942321777,
+   "p2": 0.2800990822119519,
+   "p2_falls": 0,
+   "clip_fall_t": null
+  },
+  {
+   "ckpt": "ckpt_00003276800.npz",
+   "env_steps": 3276800,
+   "iteration": 20,
+   "eval_return": 10.68209457397461,
+   "p2": 0.2800954052300614,
+   "p2_falls": 0
+  },
+  {
+   "ckpt": "ckpt_00006553600.npz",
+   "env_steps": 6553600,
+   "iteration": 40,
+   "eval_return": 14.025087356567383,
+   "p2": 0.2951075452313027,
+   "p2_falls": 0,
+   "clip_fall_t": null
+  },
+  {
+   "ckpt": "ckpt_00009830400.npz",
+   "env_steps": 9830400,
+   "iteration": 60,
+   "eval_return": 15.100299835205078,
+   "p2": 0.29611956015376134,
+   "p2_falls": 0
+  },
+  {
+   "ckpt": "ckpt_00013107200.npz",
+   "env_steps": 13107200,
+   "iteration": 80,
+   "eval_return": 15.886985778808594,
+   "p2": 0.29948268672741857,
+   "p2_falls": 0
+  },
+  {
+   "ckpt": "ckpt_00016384000.npz",
+   "env_steps": 16384000,
+   "iteration": 100,
+   "eval_return": 16.570009231567383,
+   "p2": 0.2875332279276474,
+   "p2_falls": 0,
+   "clip_fall_t": null
+  },
+  {
+   "ckpt": "ckpt_00019660800.npz",
+   "env_steps": 19660800,
+   "iteration": 120,
+   "eval_return": 16.323936462402344,
+   "p2": 0.293096635347569,
+   "p2_falls": 0
+  },
+  {
+   "ckpt": "ckpt_00022937600.npz",
+   "env_steps": 22937600,
+   "iteration": 140,
+   "eval_return": 16.212909698486328,
+   "p2": 0.2604641878860524,
+   "p2_falls": 0
+  },
+  {
+   "ckpt": "ckpt_00026214400.npz",
+   "env_steps": 26214400,
+   "iteration": 160,
+   "eval_return": 16.920818328857422,
+   "p2": 0.0945067053549952,
+   "p2_falls": 0,
+   "clip_fall_t": null
+  },
+  {
+   "ckpt": "ckpt_00029491200.npz",
+   "env_steps": 29491200,
+   "iteration": 180,
+   "eval_return": 19.201862335205078,
+   "p2": 0.06909611637559972,
+   "p2_falls": 0
+  },
+  {
+   "ckpt": "ckpt_00032768000.npz",
+   "env_steps": 32768000,
+   "iteration": 200,
+   "eval_return": 23.60755157470703,
+   "p2": 0.04787292188804757,
+   "p2_falls": 0,
+   "clip_fall_t": null
+  },
+  {
+   "ckpt": "ckpt_00036044800.npz",
+   "env_steps": 36044800,
+   "iteration": 220,
+   "eval_return": 27.548816680908203,
+   "p2": 0.04180407507023925,
+   "p2_falls": 0
+  },
+  {
+   "ckpt": "ckpt_00039321600.npz",
+   "env_steps": 39321600,
+   "iteration": 240,
+   "eval_return": 27.80545425415039,
+   "p2": 0.032812046229059574,
+   "p2_falls": 0,
+   "clip_fall_t": null
+  },
+  {
+   "ckpt": "ckpt_00042598400.npz",
+   "env_steps": 42598400,
+   "iteration": 260,
+   "eval_return": 28.698734283447266,
+   "p2": 0.018553744211417214,
+   "p2_falls": 0
+  },
+  {
+   "ckpt": "ckpt_00045875200.npz",
+   "env_steps": 45875200,
+   "iteration": 280,
+   "eval_return": 31.90945816040039,
+   "p2": 0.019427820429277945,
+   "p2_falls": 0
+  },
+  {
+   "ckpt": "ckpt_00049152000.npz",
+   "env_steps": 49152000,
+   "iteration": 300,
+   "eval_return": 29.754131317138672,
+   "p2": 0.02033765360351644,
+   "p2_falls": 0,
+   "clip_fall_t": null
+  },
+  {
+   "ckpt": "ckpt_00052428800.npz",
+   "env_steps": 52428800,
+   "iteration": 320,
+   "eval_return": 31.24742889404297,
+   "p2": 0.015062221222501162,
+   "p2_falls": 0
+  },
+  {
+   "ckpt": "ckpt_00055705600.npz",
+   "env_steps": 55705600,
+   "iteration": 340,
+   "eval_return": 33.57199478149414,
+   "p2": 0.01292615740586266,
+   "p2_falls": 0
+  },
+  {
+   "ckpt": "ckpt_00058982400.npz",
+   "env_steps": 58982400,
+   "iteration": 360,
+   "eval_return": 33.295570373535156,
+   "p2": 0.016664813315679757,
+   "p2_falls": 0,
+   "clip_fall_t": null
+  },
+  {
+   "ckpt": "ckpt_00062259200.npz",
+   "env_steps": 62259200,
+   "iteration": 380,
+   "eval_return": 33.25278854370117,
+   "p2": 0.009800970111809072,
+   "p2_falls": 0
+  },
+  {
+   "ckpt": "ckpt_00065536000.npz",
+   "env_steps": 65536000,
+   "iteration": 400,
+   "eval_return": 33.80615997314453,
+   "p2": 0.008631326391981557,
+   "p2_falls": 0,
+   "clip_fall_t": null
+  },
+  {
+   "ckpt": "ckpt_00068812800.npz",
+   "env_steps": 68812800,
+   "iteration": 420,
+   "eval_return": 36.082855224609375,
+   "p2": 0.006893082323903013,
+   "p2_falls": 0
+  },
+  {
+   "ckpt": "ckpt_00072089600.npz",
+   "env_steps": 72089600,
+   "iteration": 440,
+   "eval_return": 35.324729919433594,
+   "p2": 0.009441199221424884,
+   "p2_falls": 0,
+   "clip_fall_t": null
+  },
+  {
+   "ckpt": "ckpt_00075366400.npz",
+   "env_steps": 75366400,
+   "iteration": 460,
+   "eval_return": 37.684608459472656,
+   "p2": 0.00878439043831593,
+   "p2_falls": 0
+  },
+  {
+   "ckpt": "ckpt_00078643200.npz",
+   "env_steps": 78643200,
+   "iteration": 480,
+   "eval_return": 35.94574737548828,
+   "p2": 0.011577909425369329,
+   "p2_falls": 0
+  },
+  {
+   "ckpt": "ckpt_00081920000.npz",
+   "env_steps": 81920000,
+   "iteration": 500,
+   "eval_return": 37.799644470214844,
+   "p2": 0.008329936533986008,
+   "p2_falls": 0,
+   "clip_fall_t": null
+  },
+  {
+   "ckpt": "ckpt_00085196800.npz",
+   "env_steps": 85196800,
+   "iteration": 520,
+   "eval_return": 34.53076171875,
+   "p2": 0.005838925876566483,
+   "p2_falls": 0
+  },
+  {
+   "ckpt": "ckpt_00088473600.npz",
+   "env_steps": 88473600,
+   "iteration": 540,
+   "eval_return": 38.16398620605469,
+   "p2": 0.008721254162971662,
+   "p2_falls": 0
+  },
+  {
+   "ckpt": "ckpt_00091750400.npz",
+   "env_steps": 91750400,
+   "iteration": 560,
+   "eval_return": 37.18898010253906,
+   "p2": 0.009378447509977248,
+   "p2_falls": 0,
+   "clip_fall_t": null
+  },
+  {
+   "ckpt": "ckpt_00095027200.npz",
+   "env_steps": 95027200,
+   "iteration": 580,
+   "eval_return": 29.97134780883789,
+   "p2": 0.010457860008067543,
+   "p2_falls": 0
+  },
+  {
+   "ckpt": "ckpt_00098304000.npz",
+   "env_steps": 98304000,
+   "iteration": 600,
+   "eval_return": 35.78527069091797,
+   "p2": 0.011341579082406787,
+   "p2_falls": 0,
+   "clip_fall_t": null
+  }
+ ]
+}
