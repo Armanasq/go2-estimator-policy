@@ -7,7 +7,7 @@ Step 1 runs on CPU and trains nothing:
 - `swap.py` runs the evaluation. `python swap.py smoke` is the smoke test and is re-run after every change, `python swap.py full 16` is the full run
 - `analyse.py` applies the registered rules and writes `results/summary.json`
 - `mechanism.py` is the step 1b test, `fit_error_model.py` fits the EKF error model used in step 2
-- `explore_cross_replay.py`, `explore_ekf_sources.py` and `explore_heldout.py` are exploratory and were not registered
+- `explore_cross_replay.py`, `explore_ekf_sources.py`, `explore_heldout.py` and `explore_m09_settle.py` are exploratory and were not registered
 - `tests/` holds the diagnoses of the smoke-test failures and the known-answer test of the EKF wiring against module 11's published RMSE
 
 Step 2 fine-tunes run C on GPU with and without the error model:

@@ -147,7 +147,7 @@
 <li>One reward family and one starting policy for the fine-tuning, flat ground, 10 fixed commands, no pushes or friction changes</li>
 <li>The error model was fitted on the evaluated policies, including C itself. Transfer to policies and commands outside the fit is untested</li>
 <li>No learned velocity estimator was trained, and the comparison with go2-rl's no-velocity policies rests on one training seed each</li>
-<li>The retuned EKF was tested on two held-out policies from one reward family, and settling 0 ms was not compared with other short settings on them</li>
+<li>The retuned EKF was tested on two held-out policies from one reward family. The retune is gait-specific: on module 09's trot, where 60 ms was tuned, settling 0 ms raises the EKF's velocity RMSE from 0.026 to 0.036 m/s</li>
 <li>The feedback effect, the part of the gap that comes from the error being coupled to the policy's own motion, is not identified by the registered design</li>
 <li>Training ran on two different GPUs. GPU training is not bitwise reproducible, and seed variation includes that</li>
 </ul>

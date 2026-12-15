@@ -211,5 +211,7 @@ Retuning one filter constant recovers about as much as the step 2 fine-tuning di
 
 ## What this does not show
 - Two held-out policies from one reward family. Settling 0 ms was not compared with other small values on held-out policies
-- The settling time was chosen for PPO gaits. On module 09's trot, where 60 ms was tuned, the shorter setting has not been rechecked
 - The comparison with N and NH uses single seeds from another session and is descriptive
+
+## Exploratory: settling 0 ms on module 09's trot (`explore_m09_settle.py`)
+The check written before running asked whether 0 ms hurts the EKF on the gait where 60 ms was tuned (module 09 over module 11's 20 s course, sensor seeds 1-5; seed 1 at 60 ms reproduces `tests/known_answer_m09.json` exactly). It does. Velocity RMSE rises from 0.0263 to 0.0355 m/s (+0.0089 ± 0.0008), and the mean horizontal error grows from (−0.003, −0.002) to (−0.011, −0.011) m/s. The best settling time depends on the gait, so step 3 shows that the EKF can be tuned to the PPO gaits, not that 0 ms is a better default for module 11. A deployed filter would need the setting matched to the policy's gait, or a contact model that does not rely on a fixed delay.
