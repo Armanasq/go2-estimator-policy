@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it and identify the exact revision used."
+title: "Does a model-based EKF velocity estimate limit trained Go2 locomotion policies?"
+type: software
+authors:
+  - family-names: "Asgharpoor Golroudbari"
+    given-names: "Arman"
+    orcid: "https://orcid.org/0000-0001-6271-4533"
+repository-code: "https://github.com/Armanasq/go2-estimator-policy"
+url: "https://github.com/Armanasq/go2-estimator-policy"
+preferred-citation:
+  type: generic
+  title: "Does a model-based EKF velocity estimate limit trained Go2 locomotion policies?"
+  authors:
+    - family-names: "Asgharpoor Golroudbari"
+      given-names: "Arman"
+      orcid: "https://orcid.org/0000-0001-6271-4533"
+  year: 2026
+  url: "https://github.com/Armanasq/go2-estimator-policy"
