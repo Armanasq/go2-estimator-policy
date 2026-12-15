@@ -152,6 +152,22 @@
 <h3>Observation delay</h3>
 <p>None of these policies was trained with latency. Delaying the sensed part of the observation by one policy step (20&nbsp;ms) raises P2 by 0.002 to 0.003 m/s with true velocity and by 0.005 to 0.006 m/s with the retuned EKF (C 0.0153 to 0.0199, C_s1 0.0172 to 0.0232). The five ekfm policies lose 0.0026 ± 0.0012 on average, the least of the EKF options, though they spread widely. Training with a randomised delay could recover at most that cost, which is below what 10 training seeds can detect, so it was not run.</p>
 
+<h2>Off-policy learning on the same task</h2>
+<p>A separate pre-registered study, <a href="https://github.com/Armanasq/go2-offpolicy">go2-offpolicy</a>, asked whether a FastTD3-style off-policy learner, re-implemented in JAX on the same MJX environment and reward, reaches the tracking target sooner than PPO on the laptop GPU (RTX 4090 Laptop, 16 GiB). The target was P2 &le; 0.015 m/s with no falls at two consecutive checkpoints, timed in training wall-clock, with a cap of 900 s per run. FastTD3's default replay buffer (10.6 GiB) does not fit on this GPU, so the buffer was halved, and nothing else was tuned.</p>
+<figure>
+<img src="fig/offpolicy.png" alt="P2 against training wall-clock for PPO and two off-policy configurations">
+<figcaption>Figure 6. P2 at every checkpoint against training wall-clock, three PPO seeds, two seeds of F1 (FastTD3's Go1 settings, 8 updates per environment step) and three of F2 (2 updates per step). Dots mark the registered time to target. Data from go2-offpolicy's <code>results/summary.json</code>; the times are recomputed from the curves and agree with the published ones.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Arm</th><th>seeds reaching the target</th><th>time to target</th><th>env steps/s</th><th>P2 at the end</th></tr></thead>
+<tbody>
+<tr><td>PPO</td><td>3 of 3</td><td>238, 300, 274 s</td><td>166k</td><td>0.011-0.014</td></tr>
+<tr><td>F1</td><td>0 of 2</td><td>not reached in 900 s</td><td>8k</td><td>0.016, 0.016</td></tr>
+<tr><td>F2</td><td>1 of 3</td><td>596 s</td><td>25k</td><td>0.015-0.019</td></tr>
+</tbody>
+</table>
+<p>Under the registered rule neither off-policy arm is faster. The off-policy learners need fewer environment steps to come close (F1 first reaches P2 below 0.02 after 2.5 to 2.9 M steps, PPO after 32 to 34 M), but PPO steps the simulator 7 to 21 times faster, which more than pays for its appetite for data. The larger difference is where the methods settle. Every off-policy run reaches about 0.02 m/s within 330 to 375 s and stays between 0.017 and 0.023, while PPO settles at 0.008 to 0.0095. Why is not tested; the study lists the coarse distributional critic, the narrow tracking reward and unclipped exploration noise as candidates. With two or three seeds per arm only a two-fold difference in time could have been detected, and the comparison holds for this GPU and these untuned settings, not for off-policy RL in general.</p>
+
 <h2>What this does not show</h2>
 <ul>
 <li>One reward family and one starting policy for the fine-tuning, flat ground, 10 fixed commands, no pushes or friction changes</li>

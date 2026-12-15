@@ -109,8 +109,34 @@ def step2():
     return d_reg, se_reg
 
 
+def offpolicy():
+    """P2 against training wall-clock for PPO and the two FastTD3 arms of github.com/Armanasq/go2-offpolicy. Time to
+    target is re-derived from the curves with that study's registered rule (P2 <= 0.015 and no falls at two consecutive
+    checkpoints, time of the first) and must equal its published values."""
+    O = R['offpolicy_curves']; T = {}
+    fig, ax = plt.subplots(figsize=(7, 3))
+    style = {'P': (INK, 'PPO'), 'F1': (EKF, 'F1, FastTD3 Go1 settings'), 'F2': (MOD, 'F2, 2 updates per step')}
+    for name, run in sorted(O['runs'].items()):
+        c = np.array(run['curve'], float); ok = (c[:, 2] <= 0.015) & (c[:, 3] == 0)
+        hit = next((c[i, 0] for i in range(len(c) - 1) if ok[i] and ok[i + 1]), None)
+        pub = run['T_015_s']
+        assert (hit is None and pub is None) or abs(hit - pub) < 1e-6, (name, hit, pub)     # known answer: published T
+        T[name] = hit
+        col, lab = style[name.split('_')[0]]
+        ax.plot(c[1:, 0], c[1:, 2], color=col, lw=0.9, alpha=0.85, label=lab if name.endswith('s0') else None)
+        if hit is not None:
+            ax.plot(hit, c[np.searchsorted(c[:, 0], hit), 2], 'o', color=col, ms=4)
+    ax.axhline(0.015, color=GREY, ls='--', lw=0.8); ax.axvline(900, color=GREY, ls=':', lw=0.8)
+    ax.text(905, 0.2, 'cap', fontsize=7, color=GREY)
+    ax.set_yscale('log'); ax.set_xlim(0, 930); ax.set_ylim(0.004, 0.4)
+    ax.set_xlabel('training wall-clock on the laptop GPU (s)'); ax.set_ylabel('P2 (m/s)')
+    ax.legend(frameon=False, fontsize=8)
+    save(fig, 'offpolicy')
+    return T
+
+
 if __name__ == '__main__':
-    out = dict(step1=step1(), mechanism=mechanism(), settling=settling(), step2=step2())
+    out = dict(step1=step1(), mechanism=mechanism(), settling=settling(), step2=step2(), offpolicy=offpolicy())
     if '--no-trace' not in sys.argv:
         out['trace'] = trace()
     print(json.dumps(out, indent=1, default=float))
