@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estimated velocity in the loop of a trained Go2 locomotion policy</title>
+<script>window.MathJax = {tex: {inlineMath: [['\\(', '\\)']]}};</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+  body { font-family: Georgia, "Times New Roman", serif; color: #222; background: #fff; line-height: 1.55;
+         max-width: 760px; margin: 0 auto; padding: 2.5rem 1.2rem 4rem; font-size: 17px; }
+  h1 { font-size: 1.65rem; font-weight: normal; line-height: 1.25; margin-bottom: .4rem; text-align: center; }
+  .meta { text-align: center; color: #555; margin-bottom: .3rem; }
+  .links { text-align: center; margin-bottom: 2rem; }
+  .links a { margin: 0 .5rem; }
+  h2 { font-size: 1.2rem; font-weight: normal; border-bottom: 1px solid #ddd; padding-bottom: .2rem; margin-top: 2.4rem; }
+  h3 { font-size: 1.02rem; font-style: italic; font-weight: normal; margin-top: 1.6rem; }
+  .abstract { background: #f7f7f5; padding: .9rem 1.2rem; font-size: .95rem; }
+  figure { margin: 1.6rem 0; }
+  figure img { width: 100%; }
+  figcaption { font-size: .88rem; color: #444; margin-top: .3rem; }
+  table { border-collapse: collapse; font-size: .9rem; margin: 1rem auto; }
+  th, td { padding: .25rem .7rem; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { border-top: 1.5px solid #222; border-bottom: 1px solid #222; font-weight: normal; }
+  tbody tr:last-child td { border-bottom: 1.5px solid #222; }
+  a { color: #1f4e8c; }
+  code { font-size: .88em; }
+  .small { font-size: .9rem; color: #444; }
+</style>
+</head>
+<body>
+
+<h1>Estimated velocity in the loop of a trained Go2 locomotion policy</h1>
+<p class="meta">Arman Asgharpoor Golroudbari · December 2026</p>
+<p class="links"><a href="https://github.com/Armanasq/go2-estimator-policy">code</a> <a href="https://github.com/Armanasq/go2-estimator-policy/blob/main/REPORT.md">full report</a> <a href="https://github.com/Armanasq/go2-estimator-policy/blob/main/PREREG.md">pre-registration</a></p>
+
+<div class="abstract">
+<p>PPO locomotion policies for the Unitree Go2 are usually trained with the simulator's true body velocity in the observation, then deployed with whatever a state estimator provides. We measured what that substitution costs. Feeding the velocity of a contact-aided EKF to four trained policies doubled the speed-tracking error of the three accurate ones (0.012 to 0.022-0.025 m/s). White noise of the same size did nothing, so the structure of the error is what hurts, chiefly a speed-proportional bias that the policies pass on to the robot. A fitted AR(1) model of that error, injected during 50 M steps of fine-tuning, removed 62&nbsp;% of the gap (−0.0069 ± 0.0023 m/s, p = 0.026), held on new sensor seeds, and had no detectable cost with true velocity. Retuning the EKF's contact timing removed most of the same gap without any training. Both steps were pre-registered, and every failed check is reported.</p>
+</div>
+
+<h2>Idea</h2>
+<p>The Go2 policies we study come from <a href="https://github.com/Armanasq/go2-rl-locomotion">go2-rl-locomotion</a>: PPO on MuJoCo MJX, 8192 parallel environments, an asymmetric critic, and an actor that sees the body linear velocity plus uniform noise of ±0.1 m/s. That noise is meant to stand in for an estimator. Whether it does is an empirical question, because a real estimator's error is neither white nor independent of the motion. A leg-kinematic filter is wrong in ways that depend on the gait: when a foot is declared in contact, how much it rolls, how fast the robot moves.</p>
+<p>The estimator is the quaternion EKF of <a href="https://github.com/Armanasq/go2-nav-sim">go2-nav-sim</a> module 11, run online from module 06's simulated IMU, encoders and foot-force contact detection. The question has two parts. Step 1 asks whether giving the policy EKF velocity instead of truth degrades tracking, and why. Step 2 asks whether training on a model of the EKF's error closes the gap.</p>
+<p>The longer aim is a sim-to-real pipeline in which the policy is trained against the estimator it will actually run with, rather than against an idealised noise level chosen by hand, and in which a cheap error model replaces running the full filter inside the training loop.</p>
+
+<h2>Setup and notation</h2>
+<h3>The estimator</h3>
+<p>The filter state is \(x = (p, v, R, d_1, \dots, d_4, b_g, b_a)\): position, velocity, orientation, the four foot positions and the gyro and accelerometer biases, 27 error dimensions. The IMU drives the prediction. For each foot \(i\) in contact, the leg's forward kinematics is the measurement, and the stance-foot velocity relation</p>
+\[ R^\top v = -\,\omega \times f_i(q) - J_i(q)\,\dot q \;+\; r\,\Omega_B \times n_B \]
+<p>ties the body velocity to the gyro rate \(\omega\), the joint angles and rates, and a rolling-foot term of radius \(r\) (14.2 mm, fitted on module 09's trot). A foot is declared in contact by force thresholds with hysteresis (12 N on, 3 N off) and is used only after a 60 ms settling time. The policy receives \(\hat v_B = \hat R^\top \hat v\) at 50 Hz in place of the true body velocity.</p>
+
+<h3>The tracking metric</h3>
+<p>Each evaluation runs 10 fixed commands \(c_k = (v_x, v_y, \omega_z)\) for 4 s each (standing, forward 0.3/0.5/0.8, backward, lateral ±0.25, turning ±0.8 and a combined command). With \(\bar v_{xy,k}\) the mean true horizontal body velocity over the last 2 s of command \(k\),</p>
+\[ \mathrm{P2} = \frac{1}{10}\sum_{k=1}^{10} \big\lVert \bar v_{xy,k} - c_{xy,k} \big\rVert . \]
+<p>Every arm uses the same commands and five sensor-noise seeds, and differences are paired by seed. The gap is \(\mathrm{P2}_{\text{ekf}} - \mathrm{P2}_{\text{truth}}\). It was registered as material if it exceeded 0.0033 m/s and two standard errors.</p>
+
+<h3>Arms of step 1</h3>
+<ul>
+<li><i>truth</i>: the policy sees the true velocity, as in training without noise</li>
+<li><i>white_train</i>: truth plus the training noise, U(±0.1)</li>
+<li><i>white_matched</i>: truth plus Gaussian noise with the per-axis RMS of the EKF's error</li>
+<li><i>ekf</i>: the live, closed-loop EKF velocity</li>
+</ul>
+
+<h2>Step 1: what the EKF costs</h2>
+<figure>
+<img src="fig/trace.png" alt="True and EKF body velocity for policy C over the 10 evaluation commands">
+<figcaption>Figure 1. Policy C with live EKF velocity, sensor seed 1 (P2 = 0.0261 m/s). Shaded windows are the last 2 s of each command, where P2 is measured. At 0.8 m/s the EKF reads 0.069 m/s low (mean of 5 seeds), and the robot's true speed is 0.058 m/s higher than with true velocity.</figcaption>
+</figure>
+
+<figure>
+<img src="fig/step1.png" alt="P2 per policy and arm">
+<figcaption>Figure 2. P2 per policy and arm, mean of 5 seeds ± SE. Noise that only matches the EKF's size changes nothing. The EKF itself roughly doubles the error of C, D and Cd.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>Policy</th><th>truth</th><th>white_matched</th><th>ekf</th><th>gap ± SE</th></tr></thead>
+<tbody>
+<tr><td>C</td><td>0.0120</td><td>0.0114</td><td>0.0248</td><td>+0.0128 ± 0.0015</td></tr>
+<tr><td>D</td><td>0.0118</td><td>0.0119</td><td>0.0229</td><td>+0.0111 ± 0.0014</td></tr>
+<tr><td>Cd</td><td>0.0117</td><td>0.0118</td><td>0.0224</td><td>+0.0107 ± 0.0013</td></tr>
+<tr><td>A3</td><td>0.0297</td><td>0.0295</td><td>0.0263</td><td>−0.0034 ± 0.0014</td></tr>
+</tbody>
+</table>
+<p>The gap is material on three of the four policies, and none of the arms fell. With EKF velocity the good policies track worse than the hand-designed controller of module 09 (0.0164) and the DAgger policy of module 16 (0.0167). A3 is the exception and improves, for a reason that the next section makes plain.</p>
+<p>The registered control for feedback (replaying an EKF error trace open loop) turned out to be degenerate. In a deterministic simulator, replaying a run's own error reproduces that run exactly, and replaying another seed's trace reproduces that seed's run. A post hoc control that replays another policy's trace onto truth recovers most of the degradation, which suggests that the error's shape matters more than its coupling to the policy's own motion. That control was not registered.</p>
+
+<h3>Mechanism</h3>
+<p>The EKF on these gaits reads forward speed low, with a bias that grows with speed (−0.027 m/s at 0.5 m/s, −0.05 to −0.07 at 0.8 m/s). A policy trained to close the gap between command and observed velocity will then drive the true velocity up by roughly the bias. We registered a test: regress the shift of true velocity (ekf arm minus truth arm) on minus the EKF bias, per policy, command and axis, and accept the mechanism if the slope lies in [0.7, 1.3].</p>
+<figure>
+<img src="fig/mechanism.png" alt="Shift of true velocity against EKF bias" style="max-width:420px; display:block; margin:auto">
+<figcaption>Figure 3. Each point is one policy, command and horizontal axis, averaged over seeds. The pooled fit over all 400 seed-level points has slope 0.667, intercept 0.0006, R² 0.92.</figcaption>
+</figure>
+<p>The relation is linear and tight, but the slope is 0.67 (per policy 0.68 to 0.71), so the criterion failed as written. The policies pass on about two thirds of the bias, not all of it. A3, which undershoots fast forward commands with true velocity, is pushed toward the command by the same bias, which explains why the EKF helps it.</p>
+
+<h3>Why the EKF is worse on PPO gaits</h3>
+<p>The online pipeline reaches 0.023 m/s velocity RMSE on module 09's trot, where it was tuned, but 0.033 to 0.048 on the PPO gaits. An exploratory sweep over one factor at a time pointed to contact timing.</p>
+<figure>
+<img src="fig/settling.png" alt="EKF RMSE against contact settling time" style="max-width:420px; display:block; margin:auto">
+<figcaption>Figure 4. Shadow-EKF velocity RMSE as a function of the contact settling time (sensor seeds 1-3). Module 11's default is 60 ms. Without settling the error returns close to the trot level. The response is not monotone, and 20 ms is the worst setting.</figcaption>
+</figure>
+<p>An ideal IMU barely helps (0.045 to 0.040 for C), and doubling the rolling radius helps a little. One reading, not yet tested, is that the PPO gaits have short stance phases, so a 60 ms delay discards much of each stance and leaves the filter coasting on the IMU. These settings were tuned on the evaluation policies, so a retuned EKF would need its own test on held-out policies.</p>
+
+<h2>Step 2: training against a model of the error</h2>
+<h3>Error model</h3>
+<p>Running the EKF inside an 8192-environment JAX training loop would mean writing it in JAX. A cheaper first step is to model its error. From the ekf-arm logs of all four policies (sensor seeds 1-3), each axis \(a \in \{x, y, z\}\) of the body-velocity error is fitted as a linear function of the true velocity plus an AR(1) residual at the 50 Hz policy rate:</p>
+\[ e_{a,k} = G_a \begin{pmatrix} v_x \\ v_y \\ \lVert v_{xy} \rVert \end{pmatrix}_k + c_a + r_{a,k}, \qquad r_{a,k} = \phi_a\, r_{a,k-1} + s_a\, w_{a,k},\quad w \sim \mathcal N(0,1). \]
+<p>The fit gives \(\phi = (0.983, 0.977, 0.965)\), correlation times of 1.2, 0.9 and 0.6 s, and stationary residual SDs of 0.018, 0.012 and 0.020 m/s. The \(\lVert v_{xy}\rVert\) column carries the speed-proportional bias, \(G_{x,3} = -0.013\) and \(G_{z,3} = -0.046\). On held-out seeds 4-5 the mean part explains 56&nbsp;% of the variance of the forward error and 26&nbsp;% of the vertical error.</p>
+<p>During training each episode draws a gain \(g \sim U(0, 2)\) on the mean part and a scale \(\alpha \sim U(0, 1.5)\) on the innovation, and starts \(r\) from its stationary distribution. The actor then observes</p>
+\[ \tilde v = v + g\,(G\,[v_x, v_y, \lVert v_{xy}\rVert]^\top + c) + r, \qquad r_k = \phi \odot r_{k-1} + \alpha\, s \odot w_k . \]
+<p>The randomisation keeps the policy from relying on one exact bias. The noise is drawn from its own random stream, so the environment's other random draws are unchanged, and a test confirms that with the model switched off the compiled step program is identical to the original.</p>
+
+<h3>Design and answerability</h3>
+<p>Both arms fine-tune policy C from its final checkpoint for 50 M environment steps, five training seeds each: <i>base</i> with the original observation, and <i>ekfm</i> with the error model. Before any ekfm result was read, the seed-to-seed SD of the base arm fixed the minimum detectable effect for a two-sample Welch test at \(\alpha = 0.05\) and power 0.8,</p>
+\[ \mathrm{MDE} = \big(t_{0.975,\,8} + t_{0.8,\,8}\big)\, \hat\sigma \sqrt{2/5} . \]
+<p>Under the EKF \(\hat\sigma = 0.0047\) m/s gives an MDE of 0.0094, against a base gap of 0.0112. The question was answerable, but only a large reduction could be detected reliably. The registered success rule required a reduction of the gap larger than two standard errors and of at least 50&nbsp;%.</p>
+
+<h3>Result</h3>
+<figure>
+<img src="fig/step2.png" alt="Fine-tuning results">
+<figcaption>Figure 5. Left: P2 of each fine-tuned policy, with true velocity and with live EKF velocity (lines are means). Right: the ekfm − base difference under the EKF, ± 2 SE, for the registered evaluation and two exploratory checks.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Fine-tuned from C, 50 M steps</th><th>P2 truth</th><th>P2 live EKF</th><th>gap</th></tr></thead>
+<tbody>
+<tr><td>base</td><td>0.0123</td><td>0.0235</td><td>0.0112</td></tr>
+<tr><td>ekfm</td><td>0.0136</td><td>0.0166</td><td>0.0030</td></tr>
+</tbody>
+</table>
+<p>Under the EKF the error model lowers P2 by 0.0069 ± 0.0023 m/s (Welch p = 0.026), 62&nbsp;% of the gap, and the registered rule passes. With true velocity the cost is +0.0013 ± 0.0018, not material. The effect is smaller than the MDE, so it was detected with power below 0.8 and is less secure than its p-value suggests.</p>
+<p>Because the error model was fitted on the same commands and sensor seeds used for evaluation, two exploratory checks followed. On new sensor seeds 6-10 the effect stays (−0.0081 ± 0.0022). Against an EKF retuned to zero settling, the base gap is already only 0.0048 and the advantage of ekfm falls to −0.0021 ± 0.0021, which cannot be distinguished from zero. Training against the error helps when the estimator has the slow, speed-proportional bias the model describes. Fixing the estimator removes most of the same problem.</p>
+
+<h2>What this does not show</h2>
+<ul>
+<li>One reward family and one starting policy for the fine-tuning, flat ground, 10 fixed commands, no pushes or friction changes</li>
+<li>The error model was fitted on the evaluated policies, including C itself. Transfer to policies and commands outside the fit is untested</li>
+<li>No comparison yet with a learned velocity estimator or with a policy that uses no velocity and a history of proprioception, the two baselines that matter most for deployment</li>
+<li>The feedback effect, the part of the gap that comes from the error being coupled to the policy's own motion, is not identified by the registered design</li>
+<li>Training ran on two different GPUs. GPU training is not bitwise reproducible, and seed variation includes that</li>
+</ul>
+
+<h2>Checks and errors</h2>
+<p>Each step began with a smoke test on the real pipeline with a known answer from an independent source. Step 1 reproduced the policy's published P2 from the training server (MuJoCo 4.1) on a laptop with MuJoCo 3.3 to 3·10<sup>−14</sup>, and the online EKF on module 09's trot gave 0.0226 m/s against module 11's published 0.0288 (accepted range 0.020 to 0.040). Two checks failed, and both failures are kept with the cause found by a test: a standing-gyro criterion that assumed the policy does not yaw at zero command (it yaws at −0.018 rad/s), and an exact-equality criterion broken by float rounding at 5·10<sup>−15</sup>. Step 2's training smoke test found a real bug (the error-model noise shifted the environment's random stream) and a TF32 rounding issue in a 3×3 product, both fixed before any training run. The report lists these and the remaining errors first.</p>
+
+<h2>Reproducing</h2>
+<p class="small">Step 1 runs on CPU with go2-nav-sim's <code>.venv-modules</code>: <code>python swap.py smoke</code>, then <code>python swap.py full 16</code> and <code>python analyse.py</code>. Step 2 needs the pinned JAX environment in <code>third_party/go2-rl/requirements-rl.txt</code> and a GPU (<code>smoke_train.py</code>, <code>queue.sh</code>, <code>eval_trained.py</code>, <code>analyse_ft.py</code>). The figures on this page come from <code>docs/make_figures.py</code>, which reads <code>results/*.json</code> and re-simulates the trace in figure 1, stopping if it does not reproduce the stored P2 of that run.</p>
+
+</body>
+</html>
