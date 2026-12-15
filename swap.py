@@ -37,6 +37,7 @@ R_ROLL = json.loads((MOD / 'm11_estimation' / 'results.json').read_text())['roll
 POLICIES = ['C', 'D', 'A3', 'Cd']
 SEEDS = [1, 2, 3, 4, 5]
 ARMS = ['white_train', 'ekf', 'replay', 'white_matched']
+OBS_DELAY = 0                           # policy steps (20 ms) by which the sensed observation [0:33] lags; 0 or 1
 TRAIN_NOISE = 0.1                       # go2_env linvel noise: U(-0.1, 0.1) per axis at noise_level 1
 
 
@@ -138,6 +139,12 @@ class SwapController(policy_np.HarnessController):
             else:
                 raise ValueError(self.arm)
             ob[:3] = vg
+            if OBS_DELAY:                      # sensed part lags one policy step; last action and command are current
+                assert OBS_DELAY == 1
+                sensed = ob[:33].copy()
+                if self.k_pol > 0:
+                    ob[:33] = self.sensed_prev
+                self.sensed_prev = sensed
             Rt, _, vt = self.truth_imu(d.qpos, d.qvel)
             Pv = self.flt.velocity_cov()
             self.log['t'].append(d.time); self.log['v_true'].append(v_true); self.log['v_given'].append(vg)

@@ -215,3 +215,20 @@ Retuning one filter constant recovers about as much as the step 2 fine-tuning di
 
 ## Exploratory: settling 0 ms on module 09's trot (`explore_m09_settle.py`)
 The check written before running asked whether 0 ms hurts the EKF on the gait where 60 ms was tuned (module 09 over module 11's 20 s course, sensor seeds 1-5; seed 1 at 60 ms reproduces `tests/known_answer_m09.json` exactly). It does. Velocity RMSE rises from 0.0263 to 0.0355 m/s (+0.0089 ± 0.0008), and the mean horizontal error grows from (−0.003, −0.002) to (−0.011, −0.011) m/s. The best settling time depends on the gait, so step 3 shows that the EKF can be tuned to the PPO gaits, not that 0 ms is a better default for module 11. A deployed filter would need the setting matched to the policy's gait, or a contact model that does not rely on a fixed delay.
+
+# Exploratory: a 20 ms observation delay (`explore_delay.py`, task 3 of the direction list, no training)
+`swap.py` gained `OBS_DELAY`, which makes the sensed part of the observation (velocity, gyro, gravity, joint positions and rates) lag one policy step while the last action and the command stay current. With it at 0 the smoke test gives the registered numbers. A by-construction check passed: with the delay, the policy's input at step 1 equals the undelayed input of step 0 in the sensed entries and of step 1 in the rest. The threshold, written before running, was an increase above 0.0033 m/s and 2 SE.
+
+| Option | P2, no delay | P2, 20 ms delay | Change |
+|---|---|---|---|
+| C, true velocity | 0.0120 | 0.0151 | +0.0031 |
+| D, true velocity | 0.0118 | 0.0142 | +0.0024 |
+| Cd, true velocity | 0.0117 | 0.0120 | +0.0002 |
+| C_s1, true velocity | 0.0129 | 0.0163 | +0.0033 |
+| C, EKF at settling 0 (10 seeds) | 0.0153 | 0.0199 | +0.0046 ± 0.0006 |
+| C_s1, EKF at settling 0 (10 seeds) | 0.0172 | 0.0232 | +0.0060 ± 0.0005 |
+| ft_ekfm s0-s4, default EKF (5 policies × 5 seeds) | 0.0166 | 0.0192 | +0.0026 ± 0.0012 |
+
+One step of delay costs the policies trained without it 0.002-0.003 m/s with true velocity, about the size of the remaining EKF gap, and the cost grows to 0.005-0.006 when the retuned EKF supplies the velocity. Two of the five ekfm policies cross the threshold and one improves. Their pooled cost is the smallest of the EKF options, which fits training with a slowly varying observation error giving some tolerance to stale observations, but the spread across policies is large and this was not registered. Cd differs from C only in its reset schedule during training (one reset per evaluation instead of ten), yet it is barely affected. I have no explanation for that yet.
+
+On the real robot the delay is not optional, so the ranking in step 3's table is likely to change once delay is included, and training with a randomised delay (the assessment's task 3) becomes the next arm worth registering, with the delayed EKF option as its baseline.
