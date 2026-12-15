@@ -1,0 +1,41 @@
+Cd 1 ekf 0.02063
+A3 5 ekf 0.02444
+D 2 ekf 0.01985
+A3 4 ekf 0.02758
+A3 1 ekf 0.03109
+C 4 ekf 0.0224
+C 2 ekf 0.02114
+D 5 ekf 0.02711
+C 1 ekf 0.02609
+A3 3 ekf 0.0257
+D 1 ekf 0.02248
+D 4 ekf 0.02034
+D 3 ekf 0.02473
+A3 2 ekf 0.02291
+C 5 ekf 0.02946
+C 3 ekf 0.02471
+Cd 3 ekf 0.02535
+Cd 2 ekf 0.02093
+Cd 5 ekf 0.02559
+Cd 4 ekf 0.01952
+D 2 {'replay': 0.02473, 'white_matched': 0.01228, 'white_train': 0.00998}
+D 5 {'replay': 0.02248, 'white_matched': 0.01202, 'white_train': 0.01335}
+D 4 {'replay': 0.02711, 'white_matched': 0.01188, 'white_train': 0.01391}
+C 4 {'replay': 0.02946, 'white_matched': 0.01109, 'white_train': 0.01017}
+Cd 1 {'replay': 0.02093, 'white_matched': 0.01173, 'white_train': 0.00937}
+D 3 {'replay': 0.02034, 'white_matched': 0.01216, 'white_train': 0.01191}
+A3 4 {'replay': 0.02444, 'white_matched': 0.02927, 'white_train': 0.03236}
+A3 1 {'replay': 0.02291, 'white_matched': 0.02958, 'white_train': 0.0303}
+C 2 {'replay': 0.02471, 'white_matched': 0.01109, 'white_train': 0.01171}
+A3 5 {'replay': 0.03109, 'white_matched': 0.02926, 'white_train': 0.03095}
+C 3 {'replay': 0.0224, 'white_matched': 0.01117, 'white_train': 0.0131}
+C 1 {'replay': 0.02114, 'white_matched': 0.01166, 'white_train': 0.01012}
+D 1 {'replay': 0.01985, 'white_matched': 0.01134, 'white_train': 0.01117}
+A3 3 {'replay': 0.02758, 'white_matched': 0.02923, 'white_train': 0.03081}
+C 5 {'replay': 0.02609, 'white_matched': 0.01198, 'white_train': 0.0134}
+A3 2 {'replay': 0.0257, 'white_matched': 0.02996, 'white_train': 0.03112}
+Cd 2 {'replay': 0.02535, 'white_matched': 0.01179, 'white_train': 0.01041}
+Cd 3 {'replay': 0.01952, 'white_matched': 0.01118, 'white_train': 0.0111}
+Cd 5 {'replay': 0.02063, 'white_matched': 0.01236, 'white_train': 0.01423}
+Cd 4 {'replay': 0.02559, 'white_matched': 0.01208, 'white_train': 0.01166}
+EXIT 0

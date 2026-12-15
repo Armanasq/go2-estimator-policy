@@ -1,0 +1,8 @@
+.venv-rl/
+__pycache__/
+*.pyc
+uv_rl.log
+runs/*/ckpt_*.pkl
+runs/*/final.pkl
+runs/*.eval.done
+AGENTS.md
