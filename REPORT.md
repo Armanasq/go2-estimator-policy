@@ -163,3 +163,53 @@ New sensor seeds keep the effect. With a better-tuned EKF the base gap is alread
 - The comparison is with fine-tuning without the error model. It is not compared with a learned velocity estimator, nor with a no-velocity policy with history. go2-rl's N and NH runs are training on server A
 - Different GPUs were used. The server B 4090 ran seeds 0, 1, 3 (base) and 0, 1, 4 (ekfm), and the laptop 4090 ran the rest. GPU training is not bitwise reproducible
 - The server B clock runs about 140 s ahead of the laptop
+
+---
+
+# Step 3: the retuned EKF on held-out policies (PREREG step 3)
+
+## Choice of step and answerability
+The step 2 report listed a learned velocity estimator as the missing baseline. Before building one I measured how much room it would have (`answerability_step3.py`). With contact settling at 0 ms the EKF already leaves only a small gap on the original policies:
+
+| Policy | Gap, default EKF | Gap, settling 0 ms (seeds 1-10) |
+|---|---|---|
+| C | +0.0128 | +0.0033 ± 0.0007 |
+| D | +0.0111 | +0.0041 ± 0.0006 |
+| Cd | +0.0107 | +0.0071 ± 0.0010 |
+| A3 | −0.0034 | −0.0040 ± 0.0008 |
+
+On C a perfect estimator could gain at most 0.0033 m/s over the retuned EKF, about equal to the 10-seed MDE, and go2-rl's NH runs already decode velocity from a history of proprioception. I did not build the estimator. The retune itself had only been chosen on the evaluated policies, so step 3 tests it on two go2-rl policies never used here, B and C_s1 (C's recipe with training seed 1). The paired MDE from the tuning policies was about 0.0025 m/s for 10 seeds.
+
+## Smoke test (`python step3.py smoke`): PASS
+Truth-arm P2 reproduces go2-rl's published values to 1e-9 with 0 falls: B 0.044218798629, C_s1 0.012945958892. The settling-0 path reproduces `explore_heldout.json` for ft_base_s0 exactly. No warnings.
+
+## Result (registered rule): confirmed on both policies
+
+| Held-out policy | truth | Gap, default EKF | Gap, settling 0 | Reduction R ± SE | R / default gap |
+|---|---|---|---|---|---|
+| C_s1 | 0.0129 | +0.0109 ± 0.0007 | +0.0042 ± 0.0007 | 0.0066 ± 0.0005 | 61 % |
+| B | 0.0442 | +0.0044 ± 0.0009 | −0.0012 ± 0.0014 | 0.0057 ± 0.0011 | 127 % |
+
+Both default gaps are material, so both policies are informative, and on both R exceeds 2 SE and half the gap. No arm fell. The velocity RMSE of the EKF drops from 0.043 to 0.028 m/s on C_s1 and from 0.037 to 0.026 on B.
+
+Unlike A3, the weak policy B is hurt by the default EKF, and with the retune it tracks slightly better than with true velocity, though that difference is within 1 SE.
+
+## Where this leaves the deployable options
+P2 in m/s. go2-rl's N_s0 and NH_s0 are one training seed each, from that repository's validation logs.
+
+| Option | P2 |
+|---|---|
+| C with true velocity (not deployable) | 0.0120 |
+| C with the EKF at settling 0 | 0.0153 |
+| C_s1 with the EKF at settling 0 | 0.0171 |
+| NH_s0, no velocity, 15-step history | 0.0165 |
+| ft_ekfm (step 2) with the default EKF | 0.0166 |
+| N_s0, no velocity | 0.0174 |
+| C with the default EKF | 0.0248 |
+
+Retuning one filter constant recovers about as much as the step 2 fine-tuning did, at no training cost, and either brings a velocity-observing policy to the level of a policy that never observes velocity. None of these options is clearly better than the others on this evidence: the differences among them (≤ 0.002 m/s) are smaller than the training-seed spread (C and C_s1 differ by 0.0009 under truth) and the no-velocity runs have one seed each.
+
+## What this does not show
+- Two held-out policies from one reward family. Settling 0 ms was not compared with other small values on held-out policies
+- The settling time was chosen for PPO gaits. On module 09's trot, where 60 ms was tuned, the shorter setting has not been rechecked
+- The comparison with N and NH uses single seeds from another session and is descriptive

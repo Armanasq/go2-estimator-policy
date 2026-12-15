@@ -168,3 +168,26 @@ Policies C, D, A3, Cd × 10 commands. Truth once (it is deterministic). Every ot
   From scratch is deferred.
 - **graph_cache_max:** the first round runs 2 (go2-rl's value) on server B GPU0 and 8 on GPU1. If 8 is faster with no
   out-of-memory, it is used for the rest. It does not change the computation, only Warp's CUDA-graph cache.
+
+## Step 3 (2026-12-15T17:55Z, before B or C_s1 is evaluated with any EKF): the retuned EKF on held-out policies
+- **Why:** step 1's exploratory sweep found that contact settling 0 ms (module 11 default 60 ms) brings the EKF on PPO
+  gaits back to about module 09's error. It was tuned on the evaluated policies, so it needs a test on policies not used
+  for tuning or for fitting the error model.
+- **Answerability, measured first (`answerability_step3.py`, `results/answerability_step3.json`):** on the tuning
+  policies, the paired per-seed SD of P2(default) − P2(settle 0) is 0.0024-0.0027 (C, D, Cd, seeds 1-5). With 10 seeds
+  the paired MDE (t, α 0.05, power 0.8) is about 3.15 × 0.0025 / √10 ≈ 0.0025 m/s. The effect on the tuning policies
+  was 0.0047-0.0099. Answerable for an effect of that size.
+- **Policies:** go2-rl `B` and `C_s1` (C's recipe, training seed 1), copied from server A with sha256 appended to
+  `third_party/go2-rl/SOURCES.sha256`. Never used here before. A policy that does not take linear velocity with no
+  history is dropped and reported.
+- **Arms:** truth, ekf (settling 60 ms), ekf0 (settling 0 ms). Sensor seeds 1-10, same 10 commands, all else as step 1.
+- **Smoke test:** truth P2 reproduces go2-rl's results.json (B 0.044218798629, C_s1 0.012945958892) to 1e-9, 0 falls.
+  Plus the settle-0 path known answer already passed (ft_base_s0, seeds 1-5, equals explore_heldout.json).
+- **Rule, per policy:** R = P2(ekf) − P2(ekf0), paired by seed. The retune is confirmed on a policy if R > 2 SE and
+  R ≥ 50 % of that policy's default gap P2(ekf) − P2(truth). If the default gap is not material (≤ 0.0033 or ≤ 2 SE),
+  the policy is reported as not informative for the rule. Confirmed overall if it holds on every informative policy.
+- **Descriptive, not tested:** the remaining gap P2(ekf0) − P2(truth) set beside go2-rl's no-velocity runs N_s0
+  (0.0174) and NH_s0 (0.0165), one training seed each, read from the server A session's validate logs.
+- **Not done, and why:** a learned velocity estimator. Against the retuned EKF its headroom on C is at most 0.0033
+  m/s (gap at settling 0: C 0.0033, D 0.0041, Cd 0.0071), about equal to its 10-seed MDE, and go2-rl's NH line already
+  decodes velocity from history.

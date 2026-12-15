@@ -16,6 +16,10 @@ Step 2 fine-tunes run C on GPU with and without the error model:
 - `queue.sh` runs a list of fine-tunes on one GPU and exports each policy with `export.py`
 - `eval_trained.py` scores trained policies on CPU with truth and live EKF velocity, `collect_eval.sh` fetches and scores them as they finish, `analyse_ft.py` applies the registered rules in two phases
 
+Step 3 tests the retuned EKF (contact settling 0 ms) on two held-out policies, on CPU:
+
+- `answerability_step3.py` measures the headroom and MDE before the test, `step3.py smoke` and `step3.py full` run it and write `results/step3.json`
+
 `third_party/go2-rl/` holds frozen copies of the policies, training and evaluation code from go2-rl-locomotion at f671d2c, with sha256 in `SOURCES.sha256`. The CPU scripts run with go2-nav-sim's `.venv-modules` (MuJoCo 3.3.0, which reproduces the server A MuJoCo 4.1.0 P2 to 3e-14) and with `GO2_NAV_SIM`, which defaults to `~/project/go2-nav-sim` and must be at 83fcb85. The GPU scripts need the pinned environment in `third_party/go2-rl/requirements-rl.txt`.
 
 `PREREG.md` was written and hashed before each step ran. For publication, two host names were replaced by "server A" and "server B" and one local path was removed, nothing else. The sha256 of the version used during the work was 3428d23d9dce59ff54acaceca868ec3da84721f2ca90ca8d8e1d34ff06b1433d, and `PREREG.sha256` holds the hash of the published file.

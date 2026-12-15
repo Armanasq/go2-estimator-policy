@@ -36,7 +36,7 @@
 <p class="links"><a href="https://github.com/Armanasq/go2-estimator-policy">code</a> <a href="https://github.com/Armanasq/go2-estimator-policy/blob/main/REPORT.md">full report</a> <a href="https://github.com/Armanasq/go2-estimator-policy/blob/main/PREREG.md">pre-registration</a></p>
 
 <div class="abstract">
-<p>PPO locomotion policies for the Unitree Go2 are usually trained with the simulator's true body velocity in the observation, then deployed with whatever a state estimator provides. We measured what that substitution costs. Feeding the velocity of a contact-aided EKF to four trained policies doubled the speed-tracking error of the three accurate ones (0.012 to 0.022-0.025 m/s). White noise of the same size did nothing, so the structure of the error is what hurts, chiefly a speed-proportional bias that the policies pass on to the robot. A fitted AR(1) model of that error, injected during 50 M steps of fine-tuning, removed 62&nbsp;% of the gap (−0.0069 ± 0.0023 m/s, p = 0.026), held on new sensor seeds, and had no detectable cost with true velocity. Retuning the EKF's contact timing removed most of the same gap without any training. Both steps were pre-registered, and every failed check is reported.</p>
+<p>PPO locomotion policies for the Unitree Go2 are usually trained with the simulator's true body velocity in the observation, then deployed with whatever a state estimator provides. We measured what that substitution costs. Feeding the velocity of a contact-aided EKF to four trained policies doubled the speed-tracking error of the three accurate ones (0.012 to 0.022-0.025 m/s). White noise of the same size did nothing, so the structure of the error is what hurts, chiefly a speed-proportional bias that the policies pass on to the robot. A fitted AR(1) model of that error, injected during 50 M steps of fine-tuning, removed 62&nbsp;% of the gap (−0.0069 ± 0.0023 m/s, p = 0.026), held on new sensor seeds, and had no detectable cost with true velocity. Retuning the EKF's contact timing removed most of the same gap without any training, and a registered test on two held-out policies confirmed it (61&nbsp;% and 127&nbsp;% of their gaps). Both steps were pre-registered, and every failed check is reported.</p>
 </div>
 
 <h2>Idea</h2>
@@ -131,11 +131,23 @@
 <p>Under the EKF the error model lowers P2 by 0.0069 ± 0.0023 m/s (Welch p = 0.026), 62&nbsp;% of the gap, and the registered rule passes. With true velocity the cost is +0.0013 ± 0.0018, not material. The effect is smaller than the MDE, so it was detected with power below 0.8 and is less secure than its p-value suggests.</p>
 <p>Because the error model was fitted on the same commands and sensor seeds used for evaluation, two exploratory checks followed. On new sensor seeds 6-10 the effect stays (−0.0081 ± 0.0022). Against an EKF retuned to zero settling, the base gap is already only 0.0048 and the advantage of ekfm falls to −0.0021 ± 0.0021, which cannot be distinguished from zero. Training against the error helps when the estimator has the slow, speed-proportional bias the model describes. Fixing the estimator removes most of the same problem.</p>
 
+<h2>Step 3: the retuned EKF on held-out policies</h2>
+<p>Before building a learned velocity estimator, the missing baseline, we measured how much room it would have. With contact settling at 0 ms the EKF leaves a gap of only 0.0033 m/s on C (0.0041 on D, 0.0071 on Cd), about equal to the 10-seed detectable effect, so the estimator was not built. The retune itself had been chosen on the evaluated policies, and the registered step 3 tests it on two go2-rl policies never used here: C_s1 (C's recipe, training seed 1) and the weaker B. Both reproduce their published truth P2 to 10<sup>&minus;9</sup>.</p>
+<table>
+<thead><tr><th>Held-out policy</th><th>gap, default EKF</th><th>gap, settling 0</th><th>reduction ± SE</th><th>share</th></tr></thead>
+<tbody>
+<tr><td>C_s1</td><td>+0.0109 ± 0.0007</td><td>+0.0042 ± 0.0007</td><td>0.0066 ± 0.0005</td><td>61&nbsp;%</td></tr>
+<tr><td>B</td><td>+0.0044 ± 0.0009</td><td>&minus;0.0012 ± 0.0014</td><td>0.0057 ± 0.0011</td><td>127&nbsp;%</td></tr>
+</tbody>
+</table>
+<p>The registered rule (reduction above 2 SE and at least half the gap) holds on both, with 10 sensor seeds and no falls. Retuning one filter constant therefore recovers about as much as the step 2 fine-tuning, without training. Set beside go2-rl's policies that never observe velocity (N_s0 0.0174, NH_s0 with a 15-step history 0.0165, one seed each), C with the retuned EKF (0.0153) and the step 2 ekfm policy with the default EKF (0.0166) sit at the same level. The differences among these options are within the training-seed spread, so this evidence does not rank them.</p>
+
 <h2>What this does not show</h2>
 <ul>
 <li>One reward family and one starting policy for the fine-tuning, flat ground, 10 fixed commands, no pushes or friction changes</li>
 <li>The error model was fitted on the evaluated policies, including C itself. Transfer to policies and commands outside the fit is untested</li>
-<li>No comparison yet with a learned velocity estimator or with a policy that uses no velocity and a history of proprioception, the two baselines that matter most for deployment</li>
+<li>No learned velocity estimator was trained, and the comparison with go2-rl's no-velocity policies rests on one training seed each</li>
+<li>The retuned EKF was tested on two held-out policies from one reward family, and settling 0 ms was not compared with other short settings on them</li>
 <li>The feedback effect, the part of the gap that comes from the error being coupled to the policy's own motion, is not identified by the registered design</li>
 <li>Training ran on two different GPUs. GPU training is not bitwise reproducible, and seed variation includes that</li>
 </ul>
