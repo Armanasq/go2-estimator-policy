@@ -5,7 +5,6 @@ uv_rl.log
 runs/*/ckpt_*.pkl
 runs/*/final.pkl
 runs/*.eval.done
-AGENTS.md
 runs/*/ckpt_*.npz
 smoke/video_smoke.*
 runs/C_full/
