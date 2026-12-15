@@ -142,6 +142,9 @@
 </table>
 <p>The registered rule (reduction above 2 SE and at least half the gap) holds on both, with 10 sensor seeds and no falls. Retuning one filter constant therefore recovers about as much as the step 2 fine-tuning, without training. Set beside go2-rl's policies that never observe velocity (N_s0 0.0174, NH_s0 with a 15-step history 0.0165, one seed each), C with the retuned EKF (0.0153) and the step 2 ekfm policy with the default EKF (0.0166) sit at the same level. The differences among these options are within the training-seed spread, so this evidence does not rank them.</p>
 
+<h3>Observation delay</h3>
+<p>None of these policies was trained with latency. Delaying the sensed part of the observation by one policy step (20&nbsp;ms) raises P2 by 0.002 to 0.003 m/s with true velocity and by 0.005 to 0.006 m/s with the retuned EKF (C 0.0153 to 0.0199, C_s1 0.0172 to 0.0232). The five ekfm policies lose 0.0026 ± 0.0012 on average, the least of the EKF options, though they spread widely. Training with a randomised delay could recover at most that cost, which is below what 10 training seeds can detect, so it was not run.</p>
+
 <h2>What this does not show</h2>
 <ul>
 <li>One reward family and one starting policy for the fine-tuning, flat ground, 10 fixed commands, no pushes or friction changes</li>
