@@ -1,0 +1,100 @@
+{
+ "walk": {
+  "PPO": {
+   "final_lag_m": -0.1451846367170387,
+   "final_yaw_lag_deg": 12.66222423549274,
+   "mean_vx_last2s": 0.5167201888411384,
+   "mean_wz_last2s": -0.013078294171128787,
+   "fell": false
+  },
+  "FastTD3 (F2)": {
+   "final_lag_m": 0.2651493326339404,
+   "final_yaw_lag_deg": -1.8134814807721749,
+   "mean_vx_last2s": 0.4855869398492115,
+   "mean_wz_last2s": 0.001148520565706788,
+   "fell": false
+  },
+  "F2, shown command x1.03": {
+   "final_lag_m": 0.049772996225258576,
+   "final_yaw_lag_deg": -2.734808636189724,
+   "mean_vx_last2s": 0.499390908147379,
+   "mean_wz_last2s": 0.0023246514378496164,
+   "fell": false
+  }
+ },
+ "turn": {
+  "PPO": {
+   "final_lag_m": -0.01858570358838566,
+   "final_yaw_lag_deg": 1.217631992665311,
+   "mean_vx_last2s": 0.011854687380600158,
+   "mean_wz_last2s": 0.8056580487101118,
+   "fell": false
+  },
+  "FastTD3 (F2)": {
+   "final_lag_m": -0.002321741200622735,
+   "final_yaw_lag_deg": 44.0492952300286,
+   "mean_vx_last2s": -0.008038410646495919,
+   "mean_wz_last2s": 0.71734458949206,
+   "fell": false
+  },
+  "F2, shown command x1.03": {
+   "final_lag_m": 0.0020152476120507915,
+   "final_yaw_lag_deg": 28.618661082429874,
+   "mean_vx_last2s": -0.008718702849040227,
+   "mean_wz_last2s": 0.7486911267348372,
+   "fell": false
+  }
+ },
+ "fps": 30,
+ "frames": 1575,
+ "seconds": 52.5,
+ "policies": [
+  [
+   "PPO",
+   "runs/P_s0/np/ckpt_00103219200.npz",
+   1.0
+  ],
+  [
+   "FastTD3 (F2)",
+   "runs/F2_s0/ckpt_0021744.npz",
+   1.0
+  ],
+  [
+   "F2, shown command x1.03",
+   "runs/F2_s0/ckpt_0021744.npz",
+   1.03
+  ]
+ ],
+ "scenes": [
+  {
+   "key": "walk",
+   "title": "Walk forward at 0.5 m/s  \u00b7  the camera follows the commanded position (green)",
+   "profile": [
+    [
+     16.0,
+     [
+      0.5,
+      0.0,
+      0.0
+     ]
+    ]
+   ],
+   "dur": 16.0
+  },
+  {
+   "key": "turn",
+   "title": "Turn in place at 0.8 rad/s  \u00b7  green: commanded heading, white: actual heading",
+   "profile": [
+    [
+     9.0,
+     [
+      0.0,
+      0.0,
+      0.8
+     ]
+    ]
+   ],
+   "dur": 9.0
+  }
+ ]
+}

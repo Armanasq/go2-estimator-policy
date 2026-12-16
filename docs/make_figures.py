@@ -177,9 +177,59 @@ def offpolicy_why():
     return dict(step2_L=hits)
 
 
+def offpolicy_step4():
+    """go2-offpolicy step 4. (a) Under-speed b over training for every run with checkpoints past 10 M env steps. (b) Plateau b
+    per arm and seed. Known answers: the plateau medians recomputed from the trajectories equal the published ones, and the
+    registered phase B rule recomputed here gives the published verdicts."""
+    S4 = R['offpolicy_why']['step4']; T, A, B = S4['traj'], S4['phaseA']['runs'], S4['phaseB']
+    plat = lambda r: float(np.median([x['b'] for x in T[r] if 15e6 <= x['env_steps'] <= 22.3e6]))
+    pub = A | B['runs']
+    for r in T:
+        assert abs(plat(r) - pub[r]['b_plateau']) < 1e-12, r
+    F2 = np.array(B['F2_b'])
+    for k, v in B['arms'].items():
+        b = np.array([pub[r]['b_plateau'] for r in v['runs']]); diff = b.mean() - F2.mean()
+        sp = np.sqrt(((len(b) - 1) * b.var(ddof=1) + (len(F2) - 1) * F2.var(ddof=1)) / (len(b) + len(F2) - 2))
+        se = sp * np.sqrt(1 / len(b) + 1 / len(F2))
+        v2 = ('causes part of the shortfall' if abs(b.mean()) > 0.005 else 'removes the shortfall') if diff > 2 * se and diff >= B['mde'] \
+            else 'makes it worse' if -diff > 2 * se and -diff >= B['mde'] else 'no detectable effect'
+        assert v2 == v['verdict'], (k, v2, v['verdict'])
+    arms = [('F2', ['F2_s0', 'F2_s1', 'F2_s2'], MOD), ('support ±2.5', ['S1b_s0', 'S1b_s1'], GREY), ('kernel σ 0.05', ['S1c_s0', 'S1c_s1'], GREY),
+            ('actor weight\ndecay 0', ['S4d_s0', 'S4d_s1'], '#4d9221'), ('float32', ['S4e_s0', 'S4e_s1'], '#762a83'),
+            ('clipped,\nseeds 0-1', ['S1a_s0', 'S1a_s1'], '#e08214'), ('clipped,\nseeds 2-3', ['S4a_s2', 'S4a_s3'], '#e08214')]
+    fig, ax = plt.subplots(1, 2, figsize=(7.5, 3.1), gridspec_kw=dict(width_ratios=[1, 1.15]))
+    edges = np.arange(10, 23.0, 1.0)                                # 1 M-step bins; seeds' checkpoints differ in spacing
+    def binned(runs):
+        x = np.concatenate([[z['env_steps'] / 1e6 for z in T[r]] for r in runs]); y = np.concatenate([[z['b'] for z in T[r]] for r in runs])
+        k = np.digitize(x, edges) - 1; ok = (k >= 0) & (k < len(edges) - 1)
+        return edges[:-1] + 0.5, np.array([y[ok & (k == i)].mean() for i in range(len(edges) - 1)])
+    groups = [('F2 (3 seeds)', ['F2_s0', 'F2_s1', 'F2_s2'], MOD), ('actor weight decay 0 (2)', ['S4d_s0', 'S4d_s1'], '#4d9221'),
+              ('float32 (2)', ['S4e_s0', 'S4e_s1'], '#762a83'), ('clipped (4)', ['S1a_s0', 'S1a_s1', 'S4a_s2', 'S4a_s3'], '#e08214')]
+    per = [binned([r])[1] for r in groups[0][1]]
+    ax[0].fill_between(edges[:-1] + 0.5, np.min(per, 0), np.max(per, 0), color=MOD, alpha=0.15, lw=0)
+    for lab, runs, col in groups:
+        xb, yb = binned(runs); ax[0].plot(xb, yb, '-o', color=col, ms=3, lw=1.3, label=lab)
+    ax[0].axhline(0, color=GREY, lw=0.8); ax[0].axvspan(15, 22.3, color='#f0f0f0', zorder=-1)
+    ax[0].set_xlabel('environment steps (millions)'); ax[0].set_ylabel('along-command error b (m/s)')
+    ax[0].set_title('(a) under-speed during training, 1 M-step bins', fontsize=9); ax[0].legend(frameon=False, fontsize=7, loc='upper left', ncol=2)
+    ax[0].set_ylim(-0.03, 0.001)
+    for i, (lab, runs, col) in enumerate(arms):
+        b = [pub[r]['b_plateau'] for r in runs]
+        ax[1].plot([i] * len(b), b, 'o', color=col, ms=4, alpha=0.85); ax[1].hlines(np.mean(b), i - 0.25, i + 0.25, color=col, lw=2)
+    ax[1].axhline(F2.mean(), color=MOD, ls=':', lw=0.8); ax[1].axhspan(F2.mean() + B['mde'], 0, color='#e8f0e8', zorder=-1)
+    ax[1].axhline(0, color=GREY, lw=0.8)
+    ax[1].text(len(arms) - 0.6, -0.0035, 'change of at least the MDE\n(0.0042) toward zero', fontsize=7, ha='right', color='#4a6a4a')
+    ax[1].text(len(arms) - 0.6, F2.mean() - 0.0011, 'F2 mean', fontsize=7, color=MOD, ha='right')
+    ax[1].set_xticks(range(len(arms))); ax[1].set_xticklabels([a[0] for a in arms], fontsize=7, rotation=35, ha='right')
+    ax[1].set_ylabel('plateau b (m/s)'); ax[1].set_title('(b) one factor at a time', fontsize=9)
+    ax[1].set_ylim(-0.024, 0.001)
+    save(fig, 'offpolicy_step4')
+    return {k: v['verdict'] for k, v in B['arms'].items()}
+
+
 if __name__ == '__main__':
     out = dict(step1=step1(), mechanism=mechanism(), settling=settling(), step2=step2(), offpolicy=offpolicy(),
-               offpolicy_why=offpolicy_why())
+               offpolicy_why=offpolicy_why(), offpolicy_step4=offpolicy_step4())
     if '--no-trace' not in sys.argv:
         out['trace'] = trace()
     print(json.dumps(out, indent=1, default=float))
