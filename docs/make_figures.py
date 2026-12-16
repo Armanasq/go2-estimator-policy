@@ -151,6 +151,9 @@ def offpolicy_why():
         hits += any(v['D'] > 3 * v['SE'] and (v['e_par_moving'] > base['e_par_moving'] or v['turn_short'] < base['turn_short'])
                     for s, v in S2[k].items() if float(s) > 1)
     assert hits == 5, hits                                          # REPORT.md step 2: verdict L, 5 of 5
+    S3 = O['step3']; assert S3['summary']['verdict'] == 'the shortfall is the gap'          # REPORT.md step 3
+    for k in D1:                                                    # step 3 at s = 1 reproduces step 1's P2
+        assert abs(S3[k]['1.0']['P2'] - np.mean([r['exy'] for r in D1[k]])) < 1e-12, k
     style = {'P_': (INK, 'PPO'), 'F1': (EKF, 'F1'), 'F2': (MOD, 'F2')}
     fig, ax = plt.subplots(1, 2, figsize=(7.5, 3), gridspec_kw=dict(width_ratios=[1.25, 1]))
     rows = D1['F2_s0']; mv = [i for i, r in enumerate(rows) if np.hypot(*r['cmd'][:2]) > 0]
